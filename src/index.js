@@ -1,19 +1,21 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const demandOption = require("yargs");
+const choices = require("yargs");
 const yargs = require("yargs");
 const prng = require('./prng');
-const { argv } = yargs()
-    .options({})
+const cipher = require('./cipher');
+const decipher = require('./decipher');
+console.log('process.argv', process.argv);
+const argv = yargs(process.argv.slice(2))
+    .scriptName('cli')
     .command({
     command: 'prng',
     describe: 'Generate a pseudo-random number',
-    handler: (args) => {
-        console.log(prng(args.type, args.size || 16, args.min || 0, args.max || 100, args.encoding || 'hex'));
-    },
     builder: {
         type: {
             choices: ["bytes", "int", "uuid"],
-            description: '',
+            description: 'Type of random output',
             demandOption: true
         },
         size: {
@@ -23,11 +25,11 @@ const { argv } = yargs()
         },
         max: {
             type: 'number',
-            default: 0
+            default: 100
         },
         min: {
             type: 'number',
-            default: 100
+            default: 0
         },
         encoding: {
             alias: 'enc',
@@ -48,8 +50,83 @@ const { argv } = yargs()
             default: "hex",
         },
     },
+    handler: (args) => {
+        console.log(prng(args.type, args.size || 16, args.min || 0, args.max || 100, args.encoding || 'hex'));
+    },
+})
+    .command({
+    command: 'cipher',
+    describe: 'Encrypt a file using AES',
+    handler: ({ password, salt, size, input, output }) => {
+        cipher(password, salt, size, input, output);
+    },
+    builder: {
+        password: {
+            alias: 'p',
+            description: 'Password for encryption',
+            type: 'string'
+        },
+        salt: {
+            description: 'Salt for key derivation',
+            type: 'string'
+        },
+        size: {
+            choices: [128, 192, 256],
+            description: "The size of the key",
+            default: 128,
+        },
+        input: {
+            alias: "i",
+            description: "The file to be encrypted",
+            type: "string",
+            demandOption: true
+        },
+        output: {
+            alias: "o",
+            description: "The output file for the encrypted data",
+            type: "string",
+            demandOption: true,
+        },
+    },
+})
+    .command({
+    command: 'decipher',
+    describe: 'Decrypt a file using AES',
+    handler: ({ password, salt, size, input, output }) => {
+        decipher(password, salt, size, input, output);
+    },
+    builder: {
+        password: {
+            alias: 'p',
+            description: 'Password for encryption',
+            type: 'string'
+        },
+        salt: {
+            description: 'Salt for key derivation',
+            type: 'string'
+        },
+        size: {
+            choices: [128, 192, 256],
+            description: "The size of the key",
+            default: 128,
+        },
+        input: {
+            alias: "i",
+            description: "The file to be encrypted",
+            type: "string",
+            demandOption: true
+        },
+        output: {
+            alias: "o",
+            description: "The output file for the encrypted data",
+            type: "string",
+            demandOption: true,
+        },
+    },
 })
     .demandCommand(1, 'You need to specify a command')
-    .help();
+    .strict()
+    .help()
+    .parse();
 console.log(argv);
 //# sourceMappingURL=index.js.map

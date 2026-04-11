@@ -1,5 +1,11 @@
+
+import demandOption = require("yargs");
+import choices = require("yargs");
+
 const yargs = require("yargs");
 const prng = require('./prng');
+const cipher = require('./cipher');
+const decipher = require('./decipher');
 
 console.log('process.argv', process.argv);
 
@@ -56,6 +62,76 @@ const argv = yargs(process.argv.slice(2))
     },
     handler: (args: PRNGArgs) => {
         console.log(prng(args.type, args.size || 16, args.min || 0, args.max || 100, args.encoding || 'hex'));
+    },
+  })
+  .command({
+    command: 'cipher',
+    describe: 'Encrypt a file using AES',
+    handler: ({ password, salt, size, input, output}: any) => {
+        cipher(password, salt, size, input, output);
+    },
+    builder: {
+        password: {
+            alias: 'p',
+            description: 'Password for encryption',
+            type: 'string'
+    },
+    salt: {
+        description: 'Salt for key derivation',
+        type: 'string'
+    },
+    size: {
+        choices: [128, 192, 256] as const,
+        description: "The size of the key",
+        default: 128,
+    },
+    input: {
+        alias: "i",
+        description: "The file to be encrypted",
+        type: "string",
+        demandOption: true
+    },
+    output: {
+        alias: "o",
+        description: "The output file for the encrypted data",
+        type: "string",
+        demandOption: true,
+    },
+    },
+  })
+  .command({
+    command: 'decipher',
+    describe: 'Decrypt a file using AES',
+    handler: ({ password, salt, size, input, output}: any) => {
+        decipher(password, salt, size, input, output);
+    },
+    builder: {
+        password: {
+            alias: 'p',
+            description: 'Password for encryption',
+            type: 'string'
+    },
+    salt: {
+        description: 'Salt for key derivation',
+        type: 'string'
+    },
+    size: {
+        choices: [128, 192, 256] as const,
+        description: "The size of the key",
+        default: 128,
+    },
+    input: {
+        alias: "i",
+        description: "The file to be encrypted",
+        type: "string",
+        demandOption: true
+    },
+    output: {
+        alias: "o",
+        description: "The output file for the encrypted data",
+        type: "string",
+        demandOption: true,
+    },
     },
   })
   .demandCommand(1, 'You need to specify a command')
