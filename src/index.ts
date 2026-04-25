@@ -1,13 +1,60 @@
 
+import describe = require("yargs");
+import alias = require("yargs");
 import demandOption = require("yargs");
 import choices = require("yargs");
 
 const yargs = require("yargs");
+const crypto = require('crypto');
+const fs = require('fs');
 const prng = require('./prng');
 const cipher = require('./cipher');
 const decipher = require('./decipher');
+const hash = require('./hash');
+
+type PathLike = string | Buffer | URL | number;
+
+const hmac = (
+    algorithm: string,
+    key: string,
+    encoding: import('crypto').BinaryToTextEncoding,
+    input: PathLike,
+) => {
+    return crypto.createHmac(algorithm, key).update(fs.readFileSync(input)).digest(encoding);
+};
 
 console.log('process.argv', process.argv);
+
+const encoding = {
+  alias: "enc",
+  choices: [
+    "ascii",
+    "utf8",
+    "utf-8",
+    "utf16le",
+    "utf-16le",
+    "ucs2",
+    "ucs-2",
+    "base64",
+    "base64url",
+    "latin1",
+    "binary",
+    "hex",
+  ] as const,
+  default: "hex",
+} as const;
+
+const input = {
+  alias: "i",
+  type: "string",
+  demandOption: true,
+} as const;
+
+const output = {
+  alias: "o",
+  type: "string",
+  demandOption: true,
+} as const;
 
 type PRNGArgs = {
     type: 'bytes' | 'int' | 'uuid';
@@ -133,6 +180,46 @@ const argv = yargs(process.argv.slice(2))
         demandOption: true,
     },
     },
+  })
+  .command({
+    command: "hash",
+    describe: "Hash a file",
+        handler: ({ algorithm, encoding, input }: any) => {
+        console.log(hash(algorithm, encoding, input));
+    },
+    builder: {
+        algorithm: {
+            alias: "a",
+            description: "The algorithm to use",
+            type:"string",
+            demandOption: true,
+            default: "sha256",
+        },
+        input: Object.assign(input, {description: "File to hash"}),
+        encoding,
+    },
+  })
+  .command({
+    command: "hmac",
+    describe: "Generate a HMAC for a file",
+        handler: ({algorithm, key, encoding, input}: any) => {
+        console.log(hmac(algorithm, key, encoding, input));
+    },
+    builder: {
+        algorithm: {
+            alias: "a",
+            description: "The algorithm to use",
+            type:"string",
+            default: "sha256",
+        },
+        input: Object.assign(input, {description: "File to hmac"}),
+      key: {
+        alias: "k",
+        description: "The key to use",
+        type: "string",
+        demandOption: true,
+      },
+    }
   })
   .demandCommand(1, 'You need to specify a command')
   .strict()
